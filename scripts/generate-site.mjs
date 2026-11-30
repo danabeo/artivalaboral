@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { probationGuide } from "./probation-guide.mjs";
+import { servicePages, languagesFor, localizedFile, serviceBody, audienceSection, serviceDirectory, structuredData } from "./seo-pages.mjs";
 
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
 const domain = "https://artivalaboral.com";
@@ -21,6 +22,7 @@ const pages = [
   "privacidad.html",
   "cookies.html",
   "gracias.html",
+  ...servicePages.map(page => page.file),
 ];
 
 const obsolete = [
@@ -78,9 +80,9 @@ function routePath(file) {
   const route = path === "index.html" ? "" : path.replace(/\.html$/, "");
   return fragment ? `${route}#${fragment}` : route;
 }
-function publicPath(lang, file) { return lang === "es" ? `/${routePath(file)}` : `/${lang}/${routePath(file)}`; }
-function diskPath(lang, file) { return lang === "es" ? join(root, file) : join(root, lang, file); }
-function href(_lang, file) { return file === "index.html" ? "./" : routePath(file); }
+function publicPath(lang, file) { return lang === "es" ? `/${routePath(file)}` : `/${lang}/${routePath(localizedFile(lang, file))}`; }
+function diskPath(lang, file) { return lang === "es" ? join(root, file) : join(root, lang, localizedFile(lang, file)); }
+function href(lang, file) { return publicPath(lang, file); }
 
 function logo() {
   return `<span class="logo-variant foco foco-a" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M7 37 22 7l15 30"/><path class="accent" d="M14.5 26h15"/></svg><span class="logo-type"><b>ARTIVA</b><small>LABORAL</small></span></span>`;
@@ -88,13 +90,14 @@ function logo() {
 
 function langLinks(lang, file) {
   return `<nav class="language-switcher" aria-label="Language / Idioma">
-    ${langs.map(code => `<a href="${publicPath(code, file)}" lang="${code}" hreflang="${code}"${code === lang ? ' aria-current="true"' : ""}>${code === "ca" ? "CAT" : code.toUpperCase()}</a>`).join("")}
+    ${languagesFor(file).map(code => `<a href="${publicPath(code, file)}" lang="${code}" hreflang="${code}"${code === lang ? ' aria-current="true"' : ""}>${code === "ca" ? "CAT" : code.toUpperCase()}</a>`).join("")}
   </nav>`;
 }
 
 function header(lang, active, file) {
   const c = copy[lang];
-  const links = navFiles.map((f, i) => `<a href="${href(lang, f)}"${active === f ? ' aria-current="page"' : ""}>${c.nav[i]}</a>`).join("");
+  const artistLink = lang === "en" ? "" : `<a href="${href(lang, servicePages[0].file)}"${file === servicePages[0].file ? ' aria-current="page"' : ""}>${lang === "ca" ? "Artistes i músics" : "Artistas y músicos"}</a>`;
+  const links = artistLink + navFiles.map((f, i) => `<a href="${href(lang, f)}"${active === f ? ' aria-current="page"' : ""}>${c.nav[i]}</a>`).join("");
   return `<header class="web-header">
     <a class="brand selected-logo" href="${href(lang, "index.html")}" aria-label="Artiva Laboral, ${c.footer[0].toLowerCase()}">${logo()}</a>
     <nav class="desktop-nav" aria-label="${c.navLabel}">${links}</nav>
@@ -111,6 +114,7 @@ function footer(lang) {
     <div class="footer-brand">${logo()}<p>${lang === "ca" ? "Gestió laboral amb pols cultural." : lang === "en" ? "Employment management with a cultural pulse." : "Gestión laboral con pulso cultural."}</p></div>
     <div class="footer-links">
       <div>${["index.html", ...navFiles].map((f, i) => `<a href="${href(lang, f)}">${c.footer[i]}</a>`).join("")}</div>
+      ${lang === "en" ? "" : `<div class="seo-footer-services">${servicePages.map(page => `<a href="${href(lang,page.file)}">${page[lang].label}</a>`).join("")}</div>`}
       <div>${["privacidad.html", "cookies.html"].map((f, i) => `<a href="${href(lang, f)}">${c.legal[i + 1]}</a>`).join("")}<span>© <span data-year></span> Artiva Laboral</span></div>
     </div>
   </footer>`;
@@ -124,7 +128,7 @@ function cookieNotice(lang) {
 function layout(lang, file, title, description, active, body, bodyClass = "inner-page") {
   const css = prefix(lang);
   const canonical = `${domain}${publicPath(lang, file)}`;
-  const alternates = langs.map(code => `<link rel="alternate" hreflang="${code}" href="${domain}${publicPath(code, file)}">`).join("\n  ");
+  const alternates = languagesFor(file).map(code => `<link rel="alternate" hreflang="${code}" href="${domain}${publicPath(code, file)}">`).join("\n  ");
   const robots = file === "gracias.html" ? '  <meta name="robots" content="noindex, follow">\n' : "";
   return `<!doctype html>
 <html lang="${lang}">
@@ -144,11 +148,13 @@ ${robots}  <title>${title}</title>
   <meta name="theme-color" content="#07090c">
   <link rel="stylesheet" href="${css}styles.css">
   <link rel="stylesheet" href="${css}web.css">
+  <link rel="stylesheet" href="${css}seo.css">
+  <script type="application/ld+json">${structuredData(lang, file, title, description, canonical)}</script>
 </head>
 <body class="web-home ${bodyClass}">
   <a class="skip-link" href="#contenido">${lang === "ca" ? "Salta al contingut" : lang === "en" ? "Skip to content" : "Saltar al contenido"}</a>
   ${header(lang, active, file)}
-  <main id="contenido">${body}</main>
+  <main id="contenido">${body}${["index.html", "servicios.html", "regimen-artistas.html", "recursos.html"].includes(file) || file.startsWith("recurso-") ? serviceDirectory(lang, href) : ""}</main>
   ${footer(lang)}
   ${cookieNotice(lang)}
   <script src="${css}site.js"></script>
@@ -219,6 +225,7 @@ function home(lang) {
   const metrics = ["200+", "15.000+", "1.800+", "10.000+"];
   return layout(lang, "index.html", t.title, t.desc, "index.html", `
     <section class="web-hero" id="inicio"><div class="web-hero-beam" aria-hidden="true"></div><div class="web-hero-copy"><p class="eyebrow">${t.eyebrow}</p><h1>${t.h1}</h1><div class="web-hero-bottom"><p>${t.lead}</p><div><a class="button button-arrow" href="${href(lang, "contacto.html")}">${t.talk}</a><a class="text-link" href="#especialidad">${t.specialtyLink}</a></div></div></div><aside class="web-hero-seal"><small>${lang === "en" ? "SINCE" : lang === "ca" ? "DES DE" : "DESDE"}</small><strong>2000</strong><span>Barcelona</span></aside></section>
+    ${audienceSection(lang, href)}
     <section class="web-proof" aria-label="${lang === "en" ? "Cumulative figures since 2000" : lang === "ca" ? "Xifres acumulades des de 2000" : "Cifras acumuladas desde 2000"}">${metrics.map((m, i) => `<div><strong>${m}</strong><span>${t.metrics[i]}</span></div>`).join("")}</section>
     <section class="web-specialty" id="especialidad"><div class="web-section-label"><span>01</span><p>${t.specialtyLabel}</p></div><div class="web-specialty-main"><h2>${t.specialtyTitle}</h2><div class="web-specialty-copy">${t.specialtyP.map(p => `<p>${p}</p>`).join("")}</div><div class="sector-tags">${t.sectors.map(s => `<span>${s}</span>`).join("")}</div></div></section>
     <section class="web-services"><div class="web-services-head"><div><p class="section-kicker">${t.servicesLabel}</p><h2>${t.servicesTitle}</h2></div><p>${t.servicesLead}</p></div><div class="service-index">${t.services.map((s, i) => `<article><span>0${i + 1}</span><div><h3><a href="${href(lang, s[3])}">${s[0]} ↗</a></h3><p>${s[1]}</p></div><ul>${s[2].split(" · ").map(x => `<li>${x}</li>`).join("")}</ul></article>`).join("")}</div></section>
@@ -433,9 +440,12 @@ const contactContent = {
 
 function contact(lang) {
   const t = contactContent[lang];
+  const audience = contactAudiences[lang];
+  const audienceValues = ["", "artist", "company", "other"];
+  const serviceValues = ["", "advice", "production", "contracts", "payroll", "social-security", "employment", "other"];
   return layout(lang, "contacto.html", t.title, t.desc, "contacto.html", `
     <section class="contact-hero"><div><p class="eyebrow">${t.eyebrow}</p><h1>${t.h1}</h1></div><p>${t.lead}</p></section>
-    <section class="contact-workspace"><div class="contact-form-panel"><p class="section-kicker">${t.formK}</p><h2>${t.formTitle}</h2><form action="https://formsubmit.co/info@artivalaboral.com" method="POST" data-real-contact-form data-endpoint="https://formsubmit.co/ajax/info@artivalaboral.com" data-sending="${t.sending}" data-error="${t.error}"><input type="hidden" name="_subject" value="${t.subject}"><input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="${domain}${publicPath(lang, "gracias.html")}"><input type="hidden" name="_replyto" value=""><input type="hidden" name="_captcha" value="false"><div class="form-fields" data-form-fields><label class="honeypot" aria-hidden="true">Leave empty<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label><div class="form-row"><label>${t.name}<input name="name" type="text" autocomplete="name" required></label><label>${t.company}<input name="company" type="text" autocomplete="organization"></label></div><div class="form-row"><label>${t.email}<input name="email" type="email" autocomplete="email" required></label><label>${t.phone}<input name="phone" type="tel" autocomplete="tel"></label></div><label>${t.service}<select name="service">${t.options.map(x => `<option>${x}</option>`).join("")}</select></label><label>${t.message}<textarea name="message" rows="6" required></textarea></label><label class="privacy-check"><input type="checkbox" name="privacy_acceptance" value="yes" required><span>${t.privacy} <a href="${href(lang, "privacidad.html")}">${copy[lang].legal[1]}</a>.</span></label><p class="form-feedback" data-form-feedback role="status" aria-live="polite" tabindex="-1" hidden></p><div class="form-submit"><p>${lang === "en" ? "Your enquiry will be sent securely to info@artivalaboral.com." : lang === "ca" ? "La consulta s’enviarà de manera segura a info@artivalaboral.com." : "La consulta se enviará de forma segura a info@artivalaboral.com."}</p><button class="button button-arrow" type="submit" data-submit-label="${t.send}">${t.send}</button></div></div><section class="form-success" data-form-success role="status" aria-live="polite" tabindex="-1" hidden><span class="form-success-mark" aria-hidden="true">✓</span><p class="section-kicker">ARTIVA LABORAL</p><h3>${t.successTitle}</h3><p>${t.successText}</p><button class="form-reset" type="button" data-form-reset>${t.sendAgain}</button></section></form></div><aside class="contact-direct"><p class="section-kicker">${t.direct}</p><h2>${t.directTitle}</h2><a href="mailto:info@artivalaboral.com"><span>Email</span><strong>info@artivalaboral.com</strong><i>↗</i></a><a href="tel:+34624137845"><span>${t.phone}</span><strong>624 137 845</strong><i>↗</i></a><div class="contact-location"><span>${t.location}</span><strong>${t.area}</strong></div></aside></section>
+    <section class="contact-workspace"><div class="contact-form-panel"><p class="section-kicker">${t.formK}</p><h2>${t.formTitle}</h2><form action="https://formsubmit.co/info@artivalaboral.com" method="POST" data-real-contact-form data-endpoint="https://formsubmit.co/ajax/info@artivalaboral.com" data-sending="${t.sending}" data-error="${t.error}"><input type="hidden" name="_subject" value="${t.subject}"><input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="${domain}${publicPath(lang, "gracias.html")}"><input type="hidden" name="_replyto" value=""><input type="hidden" name="_captcha" value="false"><div class="form-fields" data-form-fields><label class="honeypot" aria-hidden="true">Leave empty<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label><div class="form-row"><label>${t.name}<input name="name" type="text" autocomplete="name" required></label><label>${t.company}<input name="company" type="text" autocomplete="organization"></label></div><div class="form-row"><label>${t.email}<input name="email" type="email" autocomplete="email" required></label><label>${t.phone}<input name="phone" type="tel" autocomplete="tel"></label></div><input type="hidden" name="language" value="${lang}"><input type="hidden" name="source_page" value=""><label>${audience.label}<select name="audience" required>${audience.choices.map((label, i) => `<option value="${audienceValues[i]}">${label}</option>`).join("")}</select></label><label>${t.service}<select name="service">${audience.services.map((label, i) => `<option value="${serviceValues[i]}">${label}</option>`).join("")}</select></label><label>${t.message}<textarea name="message" rows="6" required></textarea></label><label class="privacy-check"><input type="checkbox" name="privacy_acceptance" value="yes" required><span>${t.privacy} <a href="${href(lang, "privacidad.html")}">${copy[lang].legal[1]}</a>.</span></label><p class="form-feedback" data-form-feedback role="status" aria-live="polite" tabindex="-1" hidden></p><div class="form-submit"><p>${lang === "en" ? "Your enquiry will be sent securely to info@artivalaboral.com." : lang === "ca" ? "La consulta s’enviarà de manera segura a info@artivalaboral.com." : "La consulta se enviará de forma segura a info@artivalaboral.com."}</p><button class="button button-arrow" type="submit" data-submit-label="${t.send}">${t.send}</button></div></div><section class="form-success" data-form-success role="status" aria-live="polite" tabindex="-1" hidden><span class="form-success-mark" aria-hidden="true">✓</span><p class="section-kicker">ARTIVA LABORAL</p><h3>${t.successTitle}</h3><p>${t.successText}</p><button class="form-reset" type="button" data-form-reset>${t.sendAgain}</button></section></form></div><aside class="contact-direct"><p class="section-kicker">${t.direct}</p><h2>${t.directTitle}</h2><a href="mailto:info@artivalaboral.com"><span>Email</span><strong>info@artivalaboral.com</strong><i>↗</i></a><a href="tel:+34624137845"><span>${t.phone}</span><strong>624 137 845</strong><i>↗</i></a><div class="contact-location"><span>${t.location}</span><strong>${t.area}</strong></div></aside></section>
     <section class="contact-next"><div class="inner-section-head"><p class="section-kicker">${t.next}</p><h2>${t.nextTitle}</h2><p>${t.nextP}</p></div><div class="next-grid">${t.steps.map((x, i) => `<article><span>0${i + 1}</span><h3>${x[0]}</h3><p>${x[1]}</p></article>`).join("")}</div></section>
   `, "inner-page contact-page");
 }
@@ -465,7 +475,7 @@ function legalPage(lang, kind, file) {
   const sections = kind === "privacy" ? [[t.sections[0][0], privacyOwner], ...t.sections.slice(1)] : t.sections;
   return layout(lang, file, t.title, t.intro, "", `
     <section class="legal-hero"><p class="eyebrow">ARTIVA LABORAL · ${lang === "en" ? "Legal information" : lang === "ca" ? "Informació legal" : "Información legal"}</p><h1>${t.h1}</h1><p>${t.intro}</p></section>
-    <article class="legal-document">${kind === "notice" ? `<div class="legal-pending"><strong>${pending}</strong></div>` : ""}${sections.map((x, i) => `<section><span>${String(i + 1).padStart(2, "0")}</span><div><h2>${x[0]}</h2><p>${x[1]}</p>${kind === "privacy" && i === 3 ? `<p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener">FormSubmit · ${lang === "en" ? "privacy information" : lang === "ca" ? "informació de privacitat" : "información de privacidad"} ↗</a></p>` : ""}${kind === "privacy" && i === 5 ? `<p><a href="https://www.aepd.es/" target="_blank" rel="noopener">Agencia Española de Protección de Datos ↗</a></p>` : ""}</div></section>`).join("")}<p class="legal-updated">${lang === "en" ? "Last updated" : lang === "ca" ? "Darrera actualització" : "Última actualización"}: 9.09.2026</p></article>
+    <article class="legal-document">${kind === "notice" ? `<div class="legal-pending"><strong>${pending}</strong></div>` : ""}${sections.map((x, i) => `<section><span>${String(i + 1).padStart(2, "0")}</span><div><h2>${x[0]}</h2><p>${x[1]}</p>${kind === "privacy" && i === 3 ? `<p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener">FormSubmit · ${lang === "en" ? "privacy information" : lang === "ca" ? "informació de privacitat" : "información de privacidad"} ↗</a></p>` : ""}${kind === "privacy" && i === 5 ? `<p><a href="https://www.aepd.es/" target="_blank" rel="noopener">Agencia Española de Protección de Datos ↗</a></p>` : ""}</div></section>`).join("")}<p class="legal-updated">${lang === "en" ? "Last updated" : lang === "ca" ? "Darrera actualització" : "Última actualización"}: ${kind === "privacy" ? "30.11.2026" : "9.09.2026"}</p></article>
   `, "inner-page legal-page");
 }
 
@@ -473,6 +483,41 @@ function thanks(lang) {
   const t = lang === "en" ? ["Thank you", "We have received your enquiry.", "The Artiva Laboral team will review it and contact you as soon as possible.", "Back to home"] : lang === "ca" ? ["Gràcies", "Hem rebut la teva consulta.", "L’equip d’Artiva Laboral la revisarà i es posarà en contacte amb tu tan aviat com sigui possible.", "Tornar a l’inici"] : ["Gracias", "Hemos recibido tu consulta.", "El equipo de Artiva Laboral la revisará y se pondrá en contacto contigo lo antes posible.", "Volver al inicio"];
   return layout(lang, "gracias.html", `${t[0]} — Artiva Laboral`, t[1], "", `<section class="thank-you"><p class="eyebrow">ARTIVA LABORAL</p><h1>${t[1]}</h1><p>${t[2]}</p><a class="button button-arrow" href="${href(lang, "index.html")}">${t[3]}</a></section>`, "inner-page thank-you-page");
 }
+
+// Keep all entry points aligned with the two audiences and the actual service area.
+Object.assign(homeContent.es, {
+  title: "Asesoría laboral cultural en Cataluña | Artiva Laboral",
+  desc: "Asesoría laboral para artistas, músicos y empresas culturales en Cataluña. Contratos, nóminas y Seguridad Social. Atención en catalán y castellano.",
+  eyebrow: "Desde Barcelona para artistas y empresas culturales de Cataluña",
+  lead: "Contratos, nóminas y Seguridad Social con criterio especializado en el sector cultural. Atendemos a artistas y músicos y coordinamos la gestión laboral de empresas y producciones.",
+  contactP: "Cuéntanos tu actuación, contrato o producción. Entendemos qué necesitas y concretamos el alcance del servicio antes de empezar.",
+});
+Object.assign(homeContent.ca, {
+  title: "Assessoria laboral cultural a Catalunya | Artiva Laboral",
+  desc: "Assessoria laboral per a artistes, músics i empreses culturals a Catalunya. Contractes, nòmines i Seguretat Social. Atenció en català i castellà.",
+  eyebrow: "Des de Barcelona per a artistes i empreses culturals de Catalunya",
+  lead: "Contractes, nòmines i Seguretat Social amb criteri especialitzat en el sector cultural. Atenem artistes i músics i coordinem la gestió laboral d’empreses i produccions.",
+  contactP: "Explica’ns la teva actuació, contracte o producció. Entenem què necessites i concretem l’abast del servei abans de començar.",
+});
+Object.assign(artistsContent.es, { title: "Gestión laboral del régimen de artistas | Artiva Laboral", desc: "Contratación, altas, nóminas y cotización de artistas para empresas culturales en Cataluña. Coordinación con producción desde Barcelona." });
+Object.assign(artistsContent.ca, { title: "Gestió laboral del règim d’artistes | Artiva Laboral", desc: "Contractació, altes, nòmines i cotització d’artistes per a empreses culturals a Catalunya. Coordinació amb producció des de Barcelona." });
+
+const contactAudiences = {
+  es: { label: "¿Cómo contactas con Artiva?", choices: ["Selecciona tu perfil", "Soy artista o músico", "Represento a una empresa o producción", "Otro perfil"], services: ["Selecciona el servicio", "Consulta para artistas y músicos", "Gestión laboral de una producción", "Contratación de artistas", "Nóminas de artistas", "Seguridad Social", "Asesoramiento laboral", "Consulta general"] },
+  ca: { label: "Com contactes amb Artiva?", choices: ["Selecciona el teu perfil", "Soc artista o músic", "Represento una empresa o producció", "Un altre perfil"], services: ["Selecciona el servei", "Consulta per a artistes i músics", "Gestió laboral d’una producció", "Contractació d’artistes", "Nòmines d’artistes", "Seguretat Social", "Assessorament laboral", "Consulta general"] },
+  en: { label: "How are you contacting Artiva?", choices: ["Select your profile", "I am an artist or musician", "I represent a company or production", "Other"], services: ["Select a service", "Advice for artists and musicians", "Production employment management", "Artist employment contracts", "Artist payroll", "Social Security", "Employment advice", "General enquiry"] },
+};
+Object.assign(contactContent.es, { desc: "Consulta laboral para artistas, músicos, empresas y productoras de Cataluña. Contacta con Artiva Laboral en catalán o castellano.", h1: "Tu actuación, contrato o producción. <em>Hablemos.</em>", company: "Empresa o entidad (opcional)", area: "Barcelona · Artistas y empresas de Cataluña", nextP: "Primero necesitamos entender tu actividad y la consulta que quieres resolver.", steps: [["Escuchamos", "Actividad, fechas, partes implicadas y necesidad concreta."], ["Valoramos", "Revisamos qué documentación necesitamos y qué servicio puede encajar."], ["Proponemos", "Concretamos el alcance y los honorarios antes de empezar."]] });
+Object.assign(contactContent.ca, { desc: "Consulta laboral per a artistes, músics, empreses i productores de Catalunya. Contacta amb Artiva Laboral en català o castellà.", h1: "La teva actuació, contracte o producció. <em>Parlem-ne.</em>", company: "Empresa o entitat (opcional)", area: "Barcelona · Artistes i empreses de Catalunya", nextP: "Primer necessitem entendre la teva activitat i la consulta que vols resoldre.", steps: [["Escoltem", "Activitat, dates, parts implicades i necessitat concreta."], ["Valorem", "Revisem quina documentació necessitem i quin servei pot encaixar."], ["Proposem", "Concretem l’abast i els honoraris abans de començar."]] });
+Object.assign(contactContent.en, { h1: "Your performance, contract or production. <em>Let’s talk.</em>", company: "Company or organisation (optional)", area: "Barcelona · Artists and organisations in Catalonia", nextP: "We first need to understand your activity and the question you want to resolve." });
+
+// Match the privacy wording already shown in production; include the new form fields.
+legalContent.es.privacy.sections[0][1] = "El responsable del tratamiento es Artiva Laboral. Contacto para privacidad: info@artivalaboral.com.";
+legalContent.ca.privacy.sections[0][1] = "El responsable del tractament és Artiva Laboral. Contacte per a privacitat: info@artivalaboral.com.";
+legalContent.en.privacy.sections[0][1] = "The data controller is Artiva Laboral. Privacy contact: info@artivalaboral.com.";
+legalContent.es.privacy.sections[1][1] = "Nombre, perfil de consulta, empresa o entidad si corresponde, correo, teléfono, servicio consultado, página del servicio desde la que contactas, idioma, contenido del mensaje y los datos técnicos estrictamente necesarios para recibir y proteger el formulario.";
+legalContent.ca.privacy.sections[1][1] = "Nom, perfil de consulta, empresa o entitat si escau, correu, telèfon, servei consultat, pàgina del servei des d’on contactes, idioma, contingut del missatge i les dades tècniques estrictament necessàries per rebre i protegir el formulari.";
+legalContent.en.privacy.sections[1][1] = "Name, enquiry profile, company or organisation where applicable, email, phone, requested service, the service page from which you contact us, language, message content and the technical data strictly necessary to receive and protect the form.";
 
 mkdirSync(join(root, "ca"), { recursive: true });
 mkdirSync(join(root, "en"), { recursive: true });
@@ -496,27 +541,31 @@ for (const lang of langs) {
     "cookies.html": legalPage(lang, "cookies", "cookies.html"),
     "gracias.html": thanks(lang),
   };
-  for (const [file, html] of Object.entries(rendered)) writeFileSync(diskPath(lang, file), html);
+  for (const page of servicePages) {
+    if (!page[lang]) continue;
+    rendered[page.file] = layout(lang, page.file, page[lang].title, page[lang].description, "", serviceBody(lang, page, href), "inner-page seo-service-page");
+  }
+  for (const [file, html] of Object.entries(rendered)) writeFileSync(diskPath(lang, file), html.replace(/[ \t]+\n/g, "\n"));
 }
 
 const sitemapPages = pages.filter(file => file !== "gracias.html");
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sitemapPages.flatMap(file => langs.map(lang => `  <url><loc>${domain}${publicPath(lang, file)}</loc>${langs.map(code => `<xhtml:link rel="alternate" hreflang="${code}" href="${domain}${publicPath(code, file)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${domain}${publicPath("es", file)}"/></url>`)).join("\n")}\n</urlset>`;
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sitemapPages.flatMap(file => languagesFor(file).map(lang => `  <url><loc>${domain}${publicPath(lang, file)}</loc>${languagesFor(file).map(code => `<xhtml:link rel="alternate" hreflang="${code}" href="${domain}${publicPath(code, file)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${domain}${publicPath("es", file)}"/></url>`)).join("\n")}\n</urlset>`;
 writeFileSync(join(root, "sitemap.xml"), sitemap);
 writeFileSync(join(root, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${domain}/sitemap.xml\n`);
 writeFileSync(join(root, "404.html"), `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, follow"><title>Página no encontrada — Artiva Laboral</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/web.css"><body class="web-home"><main class="thank-you"><p class="eyebrow">404 · ARTIVA LABORAL</p><h1>Página no encontrada.</h1><p>The page you requested could not be found. · La pàgina que busques no existeix.</p><a class="button button-arrow" href="/">Volver al inicio</a></main></body></html>`);
 
-console.log(`Generated ${langs.length * pages.length} pages for artivalaboral.com`);
+console.log(`Generated ${pages.reduce((count, file) => count + languagesFor(file).length, 0)} pages for artivalaboral.com`);
 
 
 const seoH1Overrides = {
   es: {
-    "index.html": ["La asesoría laboral", "que hace posible la cultura."],
+    "index.html": ["Asesoría laboral", "para artistas y empresas culturales en Cataluña."],
     "regimen-artistas.html": ["Gestión laboral", "del régimen de artistas."],
     "servicios.html": ["Servicios de asesoría laboral", "para empresas culturales."],
     "recursos.html": ["Recursos laborales", "para el sector cultural."],
   },
   ca: {
-    "index.html": ["L’assessorament laboral", "que fa possible la cultura."],
+    "index.html": ["Assessoria laboral", "per a artistes i empreses culturals a Catalunya."],
     "regimen-artistas.html": ["Gestió laboral", "del règim d’artistes."],
     "servicios.html": ["Serveis d’assessorament laboral", "per a empreses culturals."],
     "recursos.html": ["Recursos laborals", "per al sector cultural."],

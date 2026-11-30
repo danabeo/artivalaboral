@@ -5,7 +5,7 @@
   "description": "Sitio web multilingüe de Artiva Laboral",
   "scripts": {
     "build": "node scripts/generate-site.mjs",
-    "check": "node --check scripts/generate-site.mjs && node --check dist/site.js"
+    "check": "node --check scripts/generate-site.mjs && node --check scripts/seo-pages.mjs && node --check scripts/service-content.mjs && node --check dist/site.js && node scripts/check-site.mjs && node --test scripts/contact-form.test.mjs"
   },
   "engines": {
     "node": ">=20"

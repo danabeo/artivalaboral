@@ -1,0 +1,64 @@
+/* Service pages and audience routes use the existing Artiva palette and fonts. */
+.home-page .web-hero h1 { font-size: clamp(3rem, 6.7vw, 7.2rem); line-height: .94; letter-spacing: -.065em; }
+.home-page .web-hero h1 em { margin-top: .25em; font-size: .68em; line-height: 1.03; }
+.seo-audiences, .seo-directory, .seo-service-intro, .seo-service-cards, .seo-service-detail, .seo-faq, .seo-reading, .seo-service-cta { padding: 4.5rem max(1.25rem, calc((100vw - 1180px)/2)); }
+.seo-section-heading { max-width: 54rem; margin-bottom: 2rem; }
+.seo-section-heading h2, .seo-service-intro h2, .seo-service-detail h2, .seo-faq > h2, .seo-reading h2, .seo-service-cta h2 { margin: 0 0 1.25rem; font-family: var(--font-serif); font-size: clamp(2rem, 3.5vw, 3.4rem); font-weight: 400; line-height: 1.08; letter-spacing: -.035em; }
+.seo-audiences { background: #10171c; }
+.seo-audience-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.seo-audience-grid article { display: flex; flex-direction: column; align-items: flex-start; padding: 2rem; border: 1px solid #4b6467; }
+.seo-audience-grid h3 { margin: 0 0 1rem; font-family: var(--font-serif); font-size: 2rem; font-weight: 400; }
+.seo-audience-grid p { flex: 1; margin: 0 0 1.75rem; color: #d0d1cf; font-size: 1rem; line-height: 1.7; }
+.seo-audience-grid .button, .seo-service-hero .button { background: #70e5e5; color: #080a0e; border-color: #70e5e5; white-space: normal; }
+.seo-service-hero { min-height: 650px; padding: 7.5rem max(1.25rem, calc((100vw - 1180px)/2)) 4.5rem; background: radial-gradient(ellipse at top right, #18383e, transparent 60%), #080d11; }
+.seo-breadcrumb { display: flex; flex-wrap: wrap; gap: .7rem; margin-bottom: 3rem; color: #c3cccd; font-size: .875rem; line-height: 1.5; }
+.seo-breadcrumb a, .seo-service-detail a, .seo-reading a { color: #70e5e5; text-underline-offset: .2em; }
+.seo-service-hero h1 { max-width: 19ch; margin: 0 0 1.75rem; font-family: var(--font-serif); font-size: clamp(2.75rem, 5.6vw, 5.3rem); font-weight: 400; line-height: 1.02; letter-spacing: -.045em; }
+.seo-service-hero .eyebrow { color: #70e5e5; font-size: .875rem; }
+.seo-service-lead { max-width: 47rem; margin: 0 0 2rem; color: #d0d1cf; font-size: 1.125rem; line-height: 1.7; }
+.seo-service-intro { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; color: #080a0e; background: #70e5e5; }
+.seo-service-intro p, .seo-service-cards p, .seo-service-detail p, .seo-faq p, .seo-service-cta p { margin: 0; font-size: 1rem; line-height: 1.75; }
+.seo-service-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; border-bottom: 1px solid #36464c; }
+.seo-service-cards h2 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 600; }
+.seo-service-cards p, .seo-service-detail p, .seo-faq p { color: #c5cece; }
+.seo-service-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+.seo-service-detail ul, .seo-reading ul { padding-left: 1.3rem; font-size: 1rem; line-height: 1.8; }
+.seo-service-detail li { margin-bottom: .6rem; }
+.seo-service-detail a { display: inline-block; margin-top: 1.5rem; line-height: 1.5; }
+.seo-faq { background: #10171c; }
+.seo-faq details { padding: 1.4rem 0; border-bottom: 1px solid #4b6467; }
+.seo-faq summary { font-size: 1.125rem; line-height: 1.5; font-weight: 600; cursor: pointer; }
+.seo-faq details p { max-width: 58rem; margin-top: 1rem; }
+.seo-reading { padding-block: 3rem; }
+.seo-reading li { margin-bottom: .75rem; }
+.seo-directory { border-top: 1px solid #36464c; }
+.seo-service-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.seo-service-links a { display: block; padding: 1.5rem; border: 1px solid #4b6467; color: #eeece6; text-decoration: none; }
+.seo-service-links a:hover, .seo-service-links a:focus-visible { border-color: #70e5e5; }
+.seo-service-links strong { display: block; margin-bottom: .7rem; color: #70e5e5; font-size: 1.15rem; }
+.seo-service-links span { font-size: 1rem; line-height: 1.65; }
+.seo-service-cta { color: #080a0e; background: #70e5e5; }
+.seo-service-cta p { max-width: 48rem; margin-bottom: 2rem; }
+.seo-service-cta .button { color: white; background: #080a0e; white-space: normal; }
+.seo-service-page .button { min-height: 48px; font-size: 1rem; }
+.seo-service-page :focus-visible, .seo-audiences :focus-visible { outline: 3px solid #ff604f; outline-offset: 5px; }
+.seo-service-page .section-kicker { font-size: .875rem; }
+.seo-footer-services { margin-top: 1rem; }
+@media (min-width: 1281px) { .web-header .desktop-nav { gap: 1rem; } }
+@media (max-width: 1280px) {
+  .web-header { grid-template-columns: 1fr auto auto; min-height: 72px; }
+  .web-header .desktop-nav, .web-header-cta { display: none; }
+  .web-header .menu-toggle { display: inline-flex; align-items: center; }
+  .web-header .mobile-menu.is-open { display: block; }
+}
+@media (max-width: 700px) {
+  .seo-audience-grid, .seo-service-intro, .seo-service-cards, .seo-service-detail, .seo-service-links { grid-template-columns: 1fr; }
+  .seo-service-hero { min-height: 0; padding-top: 7rem; }
+  .seo-service-hero h1 { font-size: clamp(2.6rem, 10vw, 4rem); overflow-wrap: break-word; }
+  .seo-breadcrumb { margin-bottom: 2rem; }
+  .seo-service-detail { gap: 3rem; }
+  .seo-audience-grid article { padding: 1.5rem; }
+  .seo-audience-grid .button { width: 100%; font-size: 1rem; text-align: center; }
+  .home-page .web-hero h1 { font-size: clamp(3rem, 13vw, 5.8rem); }
+  .home-page .web-hero h1 em { font-size: .66em; }
+}

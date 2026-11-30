@@ -33,7 +33,7 @@ if (menuButton && mobileMenu) {
     if (event.key === "Escape") closeMenu();
   });
   window.addEventListener("resize", () => {
-    if (window.innerWidth > 1120) closeMenu();
+    if (window.innerWidth > 1280) closeMenu();
   });
 }
 
@@ -43,6 +43,26 @@ document.querySelectorAll("[data-real-contact-form]").forEach((form) => {
   const feedback = form.querySelector("[data-form-feedback]");
   const submitButton = form.querySelector('button[type="submit"]');
   const resetButton = form.querySelector("[data-form-reset]");
+  const params = new URLSearchParams(window.location.search);
+  const audienceInput = form.querySelector('[name="audience"]');
+  const serviceInput = form.querySelector('[name="service"]');
+  const sourceInput = form.querySelector('[name="source_page"]');
+  const allowedSources = new Set([
+    "/gestoria-artistas-barcelona", "/ca/gestoria-artistes-barcelona",
+    "/gestion-laboral-productoras", "/ca/gestio-laboral-productores",
+    "/contratacion-artistas", "/ca/contractacio-artistes",
+    "/nominas-artistas", "/ca/nomines-artistes",
+  ]);
+  const prefillSelect = (select, value) => {
+    if (select && value && Array.from(select.options).some(option => option.value === value)) select.value = value;
+  };
+  const applyContext = () => {
+    prefillSelect(audienceInput, params.get("perfil"));
+    prefillSelect(serviceInput, params.get("servicio"));
+    // Only known service routes are copied; never transmit arbitrary query strings or referrers.
+    if (sourceInput) sourceInput.value = allowedSources.has(params.get("origen")) ? params.get("origen") : "";
+  };
+  applyContext();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -75,14 +95,18 @@ document.querySelectorAll("[data-real-contact-form]").forEach((form) => {
         signal: controller.signal,
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.success === false || result.success === "false") throw new Error("Form submission failed");
+      if (!response.ok || (result.success !== true && result.success !== "true")) throw new Error("Form submission failed");
 
+      const context = { audience: audienceInput?.value || "", service: serviceInput?.value || "" };
       form.reset();
+      applyContext();
       if (fields) fields.hidden = true;
       if (success) {
         success.hidden = false;
         success.focus();
       }
+      // No tracker or storage is installed. A future consent-aware measurement layer can listen.
+      form.dispatchEvent(new CustomEvent("artiva:contact-success", { bubbles: true, detail: context }));
     } catch (_error) {
       if (feedback) {
         feedback.textContent = `${form.dataset.error || "The form could not be sent."} `;
